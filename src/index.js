@@ -128,7 +128,16 @@ async function tryBaselineComparison(config) {
     return { baselineWasmPath: null, baselineSizeBytes: null, deltaBytes: null, deltaPercent: null };
   }
 
-  const refCheck = await runShell(`git rev-parse --verify ${shellEscape(config.compareRef)}`, {
+  if (
+    !config.compareRef ||
+    config.compareRef.startsWith("-") ||
+    !/^[A-Za-z0-9._/~^-]+$/.test(config.compareRef)
+  ) {
+    core.warning(`Skipping baseline comparison: unsafe compare-ref '${config.compareRef}'.`);
+    return { baselineWasmPath: null, baselineSizeBytes: null, deltaBytes: null, deltaPercent: null };
+  }
+
+  const refCheck = await runShell(`git rev-parse --verify ${shellEscape(config.compareRef)}^{commit}`, {
     cwd: config.workingDirectory,
     allowFailure: true,
   });
